@@ -1,0 +1,358 @@
+i<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>House Price Predictor</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,sans-serif;}
+
+body{
+background:#0f2027;
+color:white;
+overflow-x:hidden;
+}
+
+/* Light mode */
+body.light{background:#f4f4f4;color:black;}
+
+/* Particles canvas */
+#particles{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+z-index:-1;
+}
+
+/* Navbar */
+nav{
+display:flex;
+justify-content:space-between;
+padding:15px 40px;
+background:rgba(0,0,0,0.4);
+backdrop-filter:blur(10px);
+}
+nav ul{display:flex;gap:20px;list-style:none;}
+nav li{cursor:pointer;}
+
+.toggle{cursor:pointer;background:#222;padding:5px 10px;border-radius:5px;}
+.page{display:none;padding:40px;animation:fadeIn 1s;}
+.active{display:block;}
+@keyframes fadeIn{
+from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}
+}
+
+.hero{text-align:center;margin-top:60px;}
+.hero h2{font-size:40px;}
+
+/* Card with house image */
+.form-container{
+max-width:420px;
+margin:auto;
+background:rgba(255,255,255,0.1);
+padding:25px;
+border-radius:12px;
+backdrop-filter:blur(15px);
+box-shadow:0 0 20px rgba(0,0,0,0.4);
+position:relative;
+overflow:hidden;
+}
+
+.form-container::before{
+content:"";
+position:absolute;
+top:0;left:0;
+width:100%;height:100%;
+background:url('https://images.unsplash.com/photo-1568605114967-8130f3a36994') center/cover;
+opacity:0.15;
+z-index:0;
+}
+
+.form-content{position:relative;z-index:1;}
+
+input{
+width:100%;padding:10px;margin:10px 0;border-radius:6px;border:none;
+}
+
+button{
+padding:10px;background:#0072ff;color:white;border:none;cursor:pointer;
+}
+button:hover{transform:scale(1.05);}
+.result{margin-top:15px;}
+.error{color:red;font-size:13px;}
+.spinner{
+display:none;border:4px solid #ccc;border-top:4px solid #0072ff;
+border-radius:50%;width:30px;height:30px;margin:auto;
+animation:spin 1s linear infinite;
+}
+@keyframes spin{100%{transform:rotate(360deg);}}
+
+#chartContainer{max-width:500px;margin:40px auto;}
+
+.history{
+max-width:400px;margin:auto;margin-top:20px;
+background:rgba(255,255,255,0.1);
+padding:15px;border-radius:10px;
+}
+
+</style>
+</head>
+
+<body>
+
+<canvas id="particles"></canvas>
+
+<nav>
+<h1>🏡 PricePredict</h1>
+<ul>
+<li onclick="showPage('home')">Home</li>
+<li onclick="showPage('predict')">Predict</li>
+<li onclick="showPage('about')">About</li>
+<li onclick="toggleMode()" class="toggle">🌓</li>
+</ul>
+</nav>
+
+<section id="home" class="page active">
+<div class="hero">
+<h2>Smart House Price Prediction</h2>
+<p style="margin-top:10px;opacity:0.8;">
+Built with logic, inspired by data, designed for the future.
+</p>
+<!-- CTA BUTTON -->
+<button onclick="showPage('predict')" style="margin-top:25px;padding:12px 20px;font-size:16px;">
+🚀 Start Predicting
+</button>
+
+<!-- FEATURE CARDS -->
+<div style="display:flex;justify-content:center;gap:20px;margin-top:50px;flex-wrap:wrap;">
+
+<div style="padding:15px;background:rgba(255,255,255,0.1);border-radius:10px;width:200px;">
+📊 Smart Estimation<br><small>Weighted logic model</small>
+</div>
+
+<div style="padding:15px;background:rgba(255,255,255,0.1);border-radius:10px;width:200px;">
+⚡ Instant Results<br><small>Fast and responsive</small>
+</div>
+<div style="padding:15px;background:rgba(255,255,255,0.1);border-radius:10px;width:200px;">
+💾 History Saved<br><small>Stored locally</small>
+</div>
+
+</div>
+
+</div>
+</section>
+
+<section id="predict" class="page">
+<div class="form-container">
+<div class="form-content">
+
+<input type="number" id="area" placeholder="Area (sq ft)">
+<div class="error" id="areaError"></div>
+
+<input type="number" id="bedrooms" placeholder="Bedrooms">
+<div class="error" id="bedError"></div>
+
+<input type="number" id="bathrooms" placeholder="Bathrooms">
+<div class="error" id="bathError"></div>
+
+<button onclick="predictPrice()">Predict</button>
+<div class="spinner" id="spinner"></div>
+<div class="result" id="result"></div>
+<div id="calculation" style="margin-top:15px;font-size:14px;opacity:0.9;"></div>
+
+</div>
+</div>
+
+<div id="chartContainer">
+<canvas id="priceChart"></canvas>
+</div>
+
+<div class="history" id="historyBox">
+<h3>Saved Predictions</h3>
+<ul id="historyList"></ul>
+</div>
+
+</section>
+<section id="about" class="page">
+<div style="
+max-width:800px;
+margin:auto;
+line-height:1.6;
+padding:30px;
+border-radius:16px;
+background:rgba(255,255,255,0.08);
+backdrop-filter:blur(12px);
+-webkit-backdrop-filter:blur(12px);
+border:1px solid rgba(255,255,255,0.2);
+box-shadow:0 8px 32px rgba(0,0,0,0.3);
+">
+
+<h2>About</h2>
+
+<p>
+House Price Predictor is a web-based application designed to estimate property prices based on key features such as area, number of bedrooms, and bathrooms. It simulates how machine learning models analyze input data and generate predictions.
+</p>
+
+<h3>How It Works</h3>
+<p>
+The system uses a simple predictive formula that mimics a regression model. Each input parameter is assigned a weight, and the final price is calculated using a weighted sum approach. In real-world applications, such models are trained using historical housing datasets to improve accuracy.
+</p>
+
+<h3>Key Features</h3>
+<ul>
+<li>User-friendly interface with responsive design</li>
+<li>Input validation for accurate predictions</li>
+<li>Simulated machine learning-based pricing logic</li>
+<li>Dynamic chart visualization using Chart.js</li>
+<li>Prediction history stored using browser local storage</li>
+<li>Dark and light mode support</li>
+</ul>
+
+<h3>Purpose</h3>
+<p>
+The goal of this project is to demonstrate how data-driven systems can assist in real estate decision-making. It also serves as a practical implementation of front-end development combined with basic machine learning concepts.
+</p>
+<h3>Future Improvements</h3>
+<ul>
+<li>Integration with real datasets</li>
+<li>Use of actual trained ML models via backend APIs</li>
+<li>Incorporating more features like location, age of property, and amenities</li>
+<li>Deployment as a full-stack application</li>
+</ul>
+<p>
+This project reflects a step toward combining traditional analytical thinking with modern AI-driven approaches to solve real-world problems.
+</p>
+
+</div>
+</section>
+
+<script>
+// Page switch
+function showPage(page){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(page).classList.add('active');
+}
+
+function toggleMode(){document.body.classList.toggle('light');}
+
+// Validation
+function validate(a,b,c){
+let ok=true;
+document.getElementById("areaError").innerText="";
+document.getElementById("bedError").innerText="";
+document.getElementById("bathError").innerText="";
+
+if(!a||a<=0){areaError.innerText="Invalid area";ok=false;}
+if(!b||b<=0){bedError.innerText="Invalid bedrooms";ok=false;}
+if(!c||c<=0){bathError.innerText="Invalid bathrooms";ok=false;}
+return ok;
+}
+
+// Simulated ML model (replaceable)
+function mlModel(area,bed,bath){
+return (area*2800)+(bed*520000)+(bath*310000);
+}
+
+function predictPrice(){
+let area = parseFloat(document.getElementById("area").value);
+let bed = parseFloat(document.getElementById("bedrooms").value);
+let bath = parseFloat(document.getElementById("bathrooms").value);
+if(!validate(area,bed,bath)) return;
+
+spinner.style.display="block";
+result.innerText="";
+document.getElementById("calculation").innerText="";
+
+setTimeout(()=>{
+
+let price = mlModel(area,bed,bath);
+
+spinner.style.display="none";
+// Show result
+result.innerText = "₹ " + price.toLocaleString();
+// Show calculation steps
+let calcText = `
+Calculation:
+Price = (Area × 2800) + (Bedrooms × 520000) + (Bathrooms × 310000)
+
+= (${area} × 2800) + (${bed} × 520000) + (${bath} × 310000)
+
+= ${area*2800} + ${bed*520000} + ${bath*310000}
+
+= ₹ ${price.toLocaleString()}
+`;
+document.getElementById("calculation").innerText = calcText;
+// Save + chart
+saveHistory(area,bed,bath,price);
+renderChart(area,price);
+},1200);
+}
+// Local Storage
+function saveHistory(a,b,c,p){
+let data=JSON.parse(localStorage.getItem("history")||"[]");
+data.push({a,b,c,p});
+localStorage.setItem("history",JSON.stringify(data));
+loadHistory();
+}
+function loadHistory(){
+let list=document.getElementById("historyList");
+list.innerHTML="";
+let data=JSON.parse(localStorage.getItem("history")||"[]");
+data.forEach(item=>{
+let li=document.createElement("li");
+li.innerText=`Area:${item.a}, B:${item.b}, Ba:${item.c} → ₹${item.p}`;
+list.appendChild(li);
+});
+}
+loadHistory();
+// Chart
+function renderChart(area,price){
+new Chart(document.getElementById('priceChart'),{
+type:'line',
+data:{
+labels:[area-500,area,area+500],
+datasets:[{label:'Price Trend',data:[price-1000000,price,price+1000000]}]
+}
+});
+}
+// Particles animation
+const canvas=document.getElementById("particles");
+const ctx=canvas.getContext("2d");
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+let particles=[];
+for(let i=0;i<80;i++){
+particles.push({
+x:Math.random()*canvas.width,
+y:Math.random()*canvas.height,
+vx:(Math.random()-0.5)*1,
+vy:(Math.random()-0.5)*1
+});
+}
+
+function animate(){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+particles.forEach(p=>{
+p.x+=p.vx;
+p.y+=p.vy;
+
+if(p.x<0||p.x>canvas.width)p.vx*=-1;
+if(p.y<0||p.y>canvas.height)p.vy*=-1;
+
+ctx.beginPath();
+ctx.arc(p.x,p.y,2,0,Math.PI*2);
+ctx.fillStyle="white";
+ctx.fill();
+});
+requestAnimationFrame(animate);
+}
+animate();
+</script>
+
+</body>
+</html>
